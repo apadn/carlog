@@ -241,3 +241,9 @@ data/
 - 内置登录密码保护：PBKDF2 加密存储、HttpOnly Cookie、失败限流，所有页面与接口均需登录。
 - 上传文件限制为 jpg / png / webp / gif / pdf / heic，单文件不超过 12MB。
 - 若部署在公网，请在反向代理层增加 HTTPS，并设置 `COOKIE_SECURE=1`；本应用定位为个人/家庭用车管理工具，未内置多用户与角色权限体系。
+
+---
+
+## 许可证
+
+MIT License，详见 [LICENSE](LICENSE)。
