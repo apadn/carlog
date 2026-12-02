@@ -12,6 +12,7 @@ function openSheet(title, html, opts = {}) {
       <div class="sheet-body">${html}</div>
     </div>`;
   document.body.style.overflow = 'hidden';
+  if (typeof enhanceDateInputs === 'function') enhanceDateInputs(root);
   const expForm = root.querySelector('form[data-form="expense"]');
   if (expForm && typeof toggleExpenseBlocks === 'function') toggleExpenseBlocks(expForm);
   const first = root.querySelector('.sheet-body input:not([type=hidden]):not([type=file]), .sheet-body select, .sheet-body textarea');

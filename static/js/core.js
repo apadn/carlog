@@ -8,6 +8,7 @@ const EXP_CATS = [
   { key: 'charge', label: '充电', icon: 'bolt', tone: 'green' },
   { key: 'parking', label: '停车费', icon: 'parking', tone: 'purple' },
   { key: 'wash', label: '洗车', icon: 'spark', tone: 'blue' },
+  { key: 'insurance', label: '保险', icon: 'shield', tone: 'green' },
   { key: 'toll', label: '高速/过路', icon: 'road', tone: 'orange' },
   { key: 'accessory', label: '汽车用品', icon: 'bag', tone: 'purple' },
   { key: 'fine', label: '违章罚款', icon: 'ticket', tone: 'red' },
@@ -227,6 +228,116 @@ function renderShell() {
   }
 }
 
+/* ---------------- 日期输入 ---------------- */
+const DATE_ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function isoFromYmd(y, m, d) {
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return '';
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+/* 支持 20261202 / 2026-12-02 / 2026/12/2 / 2026.12.02 / 2026年12月2日 */
+function parseLooseDate(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const m = s.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/);
+  if (m) return isoFromYmd(+m[1], +m[2], +m[3]);
+  const digits = s.replace(/\D/g, '');
+  if (digits.length === 8) return isoFromYmd(+digits.slice(0, 4), +digits.slice(4, 6), +digits.slice(6, 8));
+  return '';
+}
+
+/* 边输入边补分隔符：20261202 → 2026-12-02 */
+function formatDateTyping(raw) {
+  const digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
+  if (!digits) return '';
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+}
+
+function enhanceDateInputs(scope) {
+  (scope || document).querySelectorAll('input[type="date"]').forEach(input => {
+    if (input.dataset.dateMask === '1') return;
+    input.dataset.dateMask = '1';
+
+    const iso = DATE_ISO_RE.test(input.value) ? input.value : parseLooseDate(input.value);
+    input.type = 'text';
+    input.classList.add('date-text');
+    input.setAttribute('inputmode', 'numeric');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('maxlength', '10');
+    input.setAttribute('placeholder', '如 2026-12-02');
+    input.value = iso;
+
+    const wrap = document.createElement('span');
+    wrap.className = 'date-wrap';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+
+    const native = document.createElement('input');
+    native.type = 'date';
+    native.className = 'date-native';
+    native.tabIndex = -1;
+    native.setAttribute('aria-hidden', 'true');
+    native.value = iso;
+    wrap.appendChild(native);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'date-btn';
+    btn.setAttribute('aria-label', '选择日期');
+    btn.innerHTML = icon('calendar');
+    wrap.appendChild(btn);
+
+    btn.addEventListener('click', () => {
+      if (typeof native.showPicker === 'function') {
+        try { native.showPicker(); return; } catch (e) { /* 退化为点击 */ }
+      }
+      native.style.pointerEvents = 'auto';
+      native.focus();
+      native.click();
+    });
+
+    native.addEventListener('change', () => {
+      if (!native.value) return;
+      input.value = native.value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    input.addEventListener('input', () => {
+      const caret = input.selectionStart || 0;
+      const digitsLeft = input.value.slice(0, caret).replace(/\D/g, '').length;
+      const next = formatDateTyping(input.value);
+      input.value = next;
+      let idx = 0;
+      let seen = 0;
+      while (idx < next.length && seen < digitsLeft) {
+        if (/\d/.test(next[idx])) seen++;
+        idx++;
+      }
+      try { input.setSelectionRange(idx, idx); } catch (e) { /* ignore */ }
+    });
+
+    input.addEventListener('blur', () => {
+      const raw = input.value.trim();
+      if (!raw) { native.value = ''; input.removeAttribute('data-date-invalid'); return; }
+      const parsed = parseLooseDate(raw);
+      input.value = parsed;
+      native.value = parsed;
+      if (parsed) {
+        input.removeAttribute('data-date-invalid');
+      } else {
+        input.setAttribute('data-date-invalid', '1');
+        toast('日期格式不对，可输入 20261202 或 2026-12-02', 'error');
+      }
+    });
+  });
+}
+
 /* ---------------- route ---------------- */
 let routeToken = 0;
 
@@ -244,6 +355,7 @@ async function route() {
     const html = await VIEWS[S.view]();
     if (token !== routeToken) return;
     root.innerHTML = html;
+    enhanceDateInputs(root);
   } catch (e) {
     console.error(e);
     if (token !== routeToken) return;
