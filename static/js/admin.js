@@ -190,35 +190,71 @@ VIEWS.vehicles = async function viewVehicles() {
 };
 
 VIEWS.settings = async function viewSettings() {
-  const results = await Promise.all([api('/settings'), api('/backup/list'), api('/auth/status')]);
-  const cfg = results[0], backups = results[1], auth = results[2];
+  const results = await Promise.all([api('/settings'), api('/backup/list'), api('/auth/status'), api('/notify/logs?limit=8')]);
+  const cfg = results[0], backups = results[1], auth = results[2], logs = results[3];
+  const barkOn = !!(cfg.bark_url || '').trim();
+  const hookOn = !!(cfg.webhook_url || '').trim();
+  const ready = barkOn || hookOn;
+  const channels = [barkOn ? 'Bark' : '', hookOn ? 'Webhook' : ''].filter(Boolean).join(' + ');
   return `
   <div class="page-head"><div><h2>设置</h2><p>通知、账号安全与数据管理</p></div></div>
 
   <div class="section" style="margin-top:4px">
-    <div class="section-head"><h3>提醒通知</h3><span class="count">Bark / Webhook</span></div>
+    <div class="section-head"><h3>提醒通知</h3>
+      <span class="badge ${ready ? 'green dot' : 'orange'}">${ready ? '已配置 · ' + channels : '未配置渠道'}</span></div>
+
+    <div class="notice" style="margin-bottom:12px">${icon('bell')}<div><b>推送时机</b>：保险到期、年检、保养计划、提醒事项进入「提前提醒天数」范围内时推送一次；同一条事项只推一次，状态变化才会再推。</div></div>
+
     <form class="card pad" data-form="settings">
+      <div class="form-section">渠道一 · Bark（iPhone 免费推送）</div>
       <div class="form-grid">
-        <label class="field span2"><span>Bark 推送地址</span>
+        <label class="field span2"><span>Bark 推送地址${barkOn ? '' : '（未填写）'}</span>
           <input type="url" name="bark_url" value="${esc(cfg.bark_url || '')}" placeholder="https://api.day.app/你的Key">
-          <span class="hint">填写到 Key 即可，系统会自动附加标题与内容。</span></label>
-        <label class="field span2"><span>Webhook 地址（POST JSON）</span>
-          <input type="url" name="webhook_url" value="${esc(cfg.webhook_url || '')}" placeholder="https://example.com/hook">
-          <span class="hint">会发送 { title, body, text } 字段，可接企业微信机器人、n8n 等。</span></label>
-        <label class="field"><span>提前提醒天数</span><input type="number" name="remind_days" min="1" max="120" value="${esc(cfg.remind_days || '30')}"></label>
-        <div class="field"><span>自动扫描</span>
-          <label class="switch-row" style="height:36px;max-width:280px"><span class="grow">每小时自动检查临期事项</span>
+          <span class="hint">在 Bark App 首页复制「服务器地址」，只保留到 Key 这一层，例如 https://api.day.app/AbCdEf123；不要再带后面的标题与内容，系统会自己拼。</span></label>
+      </div>
+
+      <div class="form-section">渠道二 · Webhook（POST JSON，适合自建服务）</div>
+      <div class="form-grid">
+        <label class="field span2"><span>Webhook 地址${hookOn ? '' : '（未填写）'}</span>
+          <input type="url" name="webhook_url" value="${esc(cfg.webhook_url || '')}" placeholder="https://example.com/hook"></label>
+        <div class="span2">
+          <div class="hint">每次推送会向该地址 POST 下面这段 JSON（3 秒超时，返回 2xx 算成功）。可直接对接 n8n、Node-RED、自建脚本；企业微信、钉钉机器人字段不同，需要在中间做一次转换。</div>
+          <pre class="code-sample">{"title": "沪A12345 · 保险到期", "body": "商业险 · 剩余 7 天", "text": "沪A12345 · 保险到期\\n商业险 · 剩余 7 天"}</pre>
+        </div>
+      </div>
+
+      <div class="form-section">提醒规则</div>
+      <div class="form-grid">
+        <label class="field"><span>提前提醒天数</span>
+          <input type="number" name="remind_days" min="1" max="120" value="${esc(cfg.remind_days || '30')}">
+          <span class="hint">到期前 N 天进入提醒队列，可填 1–120。</span></label>
+        <div class="field"><span>自动检查</span>
+          <label class="switch-row" style="height:36px">
+            <span class="grow tiny muted">每小时扫描一次，有新的临期事项就推送</span>
             <label class="switch"><input type="checkbox" name="auto_scan" ${cfg.auto_scan === '1' ? 'checked' : ''}><i></i></label>
           </label>
         </div>
       </div>
+
       <div class="form-actions">
-        <button type="button" class="btn" data-act="test-notify">发送测试</button>
-        <button type="button" class="btn" data-act="scan-notify">立即检查</button>
+        <button type="button" class="btn" data-act="test-notify">发送测试消息</button>
+        <button type="button" class="btn" data-act="scan-notify">立即检查并推送</button>
         <span class="spacer"></span>
         <button class="btn primary" type="submit">保存设置</button>
       </div>
+      <div class="tiny muted" style="margin-top:10px">「发送测试消息」会立刻向上面填写的渠道各发一条，用来验证地址是否可用；「立即检查并推送」只处理当前已有的临期事项。</div>
     </form>
+
+    ${logs.items.length ? `<div class="card" style="margin-top:12px">
+      <div class="list">
+        <div class="list-row"><div class="grow"><div class="t" style="font-weight:600">最近推送记录</div><div class="d">最多显示 8 条，失败会标红并给出原因</div></div></div>
+        ${logs.items.map(l => `<div class="list-row">
+          <div class="cat-icon ${l.ok ? 'green' : 'red'}">${icon(l.ok ? 'check' : 'close')}</div>
+          <div class="grow"><div class="t">${esc(l.title)}</div><div class="d">${esc(l.created_at)}${l.channel ? ' · ' + esc(l.channel) : ''}${l.error ? ' · ' + esc(l.error) : ''}</div></div>
+          <span class="badge ${l.ok ? 'green' : 'red'}">${l.ok ? '成功' : '失败'}</span>
+        </div>`).join('')}
+      </div>
+    </div>` : ''}
   </div>
 
   <div class="section">

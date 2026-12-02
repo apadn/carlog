@@ -1148,6 +1148,7 @@ def _plan_subtitle(p: dict) -> str:
 
 EXPENSE_LABELS = {
     "fuel": "加油", "charge": "充电", "parking": "停车费", "wash": "洗车",
+    "insurance": "保险",
     "toll": "高速/过路", "accessory": "汽车用品", "fine": "违章罚款", "other": "其他",
 }
 FIXED_LABELS = {
@@ -1366,7 +1367,7 @@ async def lifespan(app: FastAPI):
         task.cancel()
 
 
-app = FastAPI(title="车库管家", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="车库管家", version="1.0.1", lifespan=lifespan)
 
 if (STATIC_DIR / "icons").exists():
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
