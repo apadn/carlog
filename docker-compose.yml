@@ -1,8 +1,8 @@
 services:
-  garage-keeper:
+  cheji:
     build: .
-    image: ghcr.io/apadn/garage-keeper:latest
-    container_name: garage-keeper
+    image: ghcr.io/apadn/cheji:latest
+    container_name: cheji
     ports:
       - "8000:8000"
     volumes:
