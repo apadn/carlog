@@ -1,0 +1,18 @@
+services:
+  garage-keeper:
+    build: .
+    image: garage-keeper:latest
+    container_name: garage-keeper
+    ports:
+      - "8000:8000"
+    volumes:
+      # 数据库、上传文件与自动备份全部持久化在此目录，容器重建不丢数据
+      - ./data:/app/data
+    environment:
+      - TZ=Asia/Shanghai
+      - DATA_DIR=/app/data
+      # 可选：固定访问密码（设置后覆盖页面设置的密码，取消注释并修改后重启）
+      # - APP_PASSWORD=change-me
+      # 可选：通过 HTTPS 反向代理访问时设为 1
+      # - COOKIE_SECURE=1
+    restart: unless-stopped

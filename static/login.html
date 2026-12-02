@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>登录 · 车库管家</title>
+  <link rel="icon" href="/static/icons/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <style>
+    :root{
+      --bg:#f5f5f7; --panel:#fff; --text:#1d1d1f; --sub:#6e6e73; --muted:#8e8e93;
+      --line:rgba(0,0,0,.09); --blue:#0071e3; --red:#e0342b; --green:#28a745;
+      --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{--bg:#000;--panel:#1c1c1e;--text:#f5f5f7;--sub:#a1a1a6;--muted:#8e8e93;--line:rgba(255,255,255,.12);--blue:#0a84ff;--red:#ff453a;--green:#30d158;}
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      font-family:var(--font); background:var(--bg); color:var(--text);
+      display:grid; place-items:center; padding:24px; -webkit-font-smoothing:antialiased;
+      background-image:radial-gradient(900px 600px at 18% -10%, rgba(0,113,227,.16), transparent 60%),
+                       radial-gradient(700px 500px at 100% 110%, rgba(94,92,230,.12), transparent 60%);
+      background-attachment:fixed;
+    }
+    .card{
+      width:min(392px,100%); background:var(--panel); border:1px solid var(--line);
+      border-radius:26px; padding:34px 32px 28px;
+      box-shadow:0 1px 2px rgba(0,0,0,.04),0 30px 70px rgba(0,0,0,.12);
+      animation:rise .5s cubic-bezier(.32,.72,0,1);
+    }
+    @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+    .mark{
+      width:52px;height:52px;border-radius:15px;display:grid;place-items:center;color:#fff;
+      background:linear-gradient(145deg,#2b2b2e,#000);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(0,0,0,.22);
+      margin-bottom:20px;
+    }
+    h1{font-size:27px;letter-spacing:-.03em;margin:0 0 6px;font-weight:650}
+    .sub{font-size:13px;color:var(--sub);margin:0 0 24px;line-height:1.55}
+    .field{margin-bottom:14px}
+    .field label{display:block;font-size:11.5px;color:var(--sub);font-weight:550;margin:0 0 6px}
+    .input-wrap{position:relative}
+    input[type=password],input[type=text]{
+      width:100%;height:44px;padding:0 44px 0 13px;border-radius:12px;font-size:14px;
+      background:color-mix(in srgb,var(--bg) 55%, var(--panel)); color:var(--text);
+      border:1px solid var(--line); outline:none; transition:border-color .16s,box-shadow .16s;
+      font-family:var(--font);
+    }
+    input:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(0,113,227,.14)}
+    .eye{
+      position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;
+      border:0;background:transparent;color:var(--muted);border-radius:9px;cursor:pointer;
+      display:grid;place-items:center;
+    }
+    .eye:hover{background:rgba(120,120,128,.12);color:var(--text)}
+    .eye svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    button.submit{
+      width:100%;height:44px;margin-top:8px;border:0;border-radius:12px;cursor:pointer;
+      background:var(--blue);color:#fff;font-size:14px;font-weight:600;font-family:var(--font);
+      box-shadow:0 8px 20px rgba(0,113,227,.26); transition:transform .12s,opacity .2s;
+    }
+    button.submit:hover{opacity:.92}
+    button.submit:active{transform:scale(.985)}
+    button.submit:disabled{opacity:.55;cursor:default}
+    .error{
+      display:none;margin:0 0 14px;padding:10px 12px;border-radius:10px;
+      background:rgba(224,52,43,.1);color:var(--red);font-size:12.5px;line-height:1.5;
+    }
+    .error.show{display:block}
+    .hint{margin:18px 0 0;font-size:11px;color:var(--muted);line-height:1.6;text-align:center}
+    .badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--green);
+      background:rgba(40,167,69,.12);border-radius:999px;padding:3px 9px;margin-bottom:14px;font-weight:600}
+    .badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+    @media (max-width:420px){.card{padding:28px 22px 24px;border-radius:22px}}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="mark" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 16.5V12l1.8-4.2A2 2 0 0 1 7.6 6.5h8.8a2 2 0 0 1 1.8 1.3L20 12v4.5"/>
+        <path d="M4 12h16"/><circle cx="7.2" cy="16.8" r="1.8"/><circle cx="16.8" cy="16.8" r="1.8"/>
+        <path d="M4 16.8h1.4M18.6 16.8H20"/>
+      </svg>
+    </div>
+    <h1 id="title">车库管家</h1>
+    <p class="sub" id="subtitle">正在检查访问状态…</p>
+    <div class="badge" id="badge" style="display:none">已登录</div>
+
+    <div class="error" id="error"></div>
+
+    <form id="form" autocomplete="on">
+      <div class="field">
+        <label for="password" id="passwordLabel">访问密码</label>
+        <div class="input-wrap">
+          <input id="password" type="password" autocomplete="current-password" placeholder="请输入访问密码" />
+          <button type="button" class="eye" id="eye" aria-label="显示密码">
+            <svg viewBox="0 0 24 24"><path d="M2.5 12s3.6-6.5 9.5-6.5S21.5 12 21.5 12 17.9 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="field" id="confirmField" style="display:none">
+        <label for="confirm">确认密码</label>
+        <div class="input-wrap">
+          <input id="confirm" type="password" autocomplete="new-password" placeholder="再次输入密码" />
+        </div>
+      </div>
+      <button class="submit" id="submit" type="submit" disabled>请稍候…</button>
+    </form>
+    <p class="hint">数据仅保存在本机 · 忘记密码可在部署环境设置 APP_PASSWORD 后重启</p>
+  </main>
+
+  <script>
+    (function () {
+      var mode = 'login';
+      var next = '/';
+      var status = null;
+      var $ = function (id) { return document.getElementById(id); };
+      var errorBox = $('error');
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.add('show');
+      }
+      function clearError() { errorBox.classList.remove('show'); errorBox.textContent = ''; }
+
+      function safeNext() {
+        try {
+          var params = new URLSearchParams(location.search);
+          var n = params.get('next');
+          if (n && n.charAt(0) === '/' && n.indexOf('//') !== 0) return n;
+        } catch (e) { /* ignore */ }
+        return '/';
+      }
+
+      function applyMode() {
+        next = safeNext();
+        var setup = status && status.setup_required;
+        mode = setup ? 'setup' : 'login';
+        if (status && status.authenticated) {
+          location.replace(next);
+          return;
+        }
+        if (setup) {
+          $('title').textContent = '设置访问密码';
+          $('subtitle').textContent = '首次使用，请设置一个访问密码来保护你的车辆数据。';
+          $('confirmField').style.display = '';
+          $('passwordLabel').textContent = '设置密码';
+          $('password').setAttribute('autocomplete', 'new-password');
+          $('password').setAttribute('placeholder', '至少 6 位');
+          $('submit').textContent = '设置密码并进入';
+        } else {
+          $('title').textContent = '欢迎回来';
+          $('subtitle').textContent = '请输入访问密码，继续管理你的车辆。';
+          $('submit').textContent = '登录';
+        }
+        if (status && status.env_locked) {
+          $('subtitle').textContent = (setup ? '请设置访问密码。' : '密码由部署环境变量 APP_PASSWORD 管理，修改后需重启容器。');
+        }
+        $('submit').disabled = false;
+        setTimeout(function () { $('password').focus(); }, 80);
+      }
+
+      $('eye').addEventListener('click', function () {
+        var input = $('password');
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        $('eye').setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+      });
+
+      $('form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        clearError();
+        var password = $('password').value;
+        if (mode === 'setup') {
+          if (password.length < 6) { showError('密码至少需要 6 位'); return; }
+          if (password !== $('confirm').value) { showError('两次输入的密码不一致'); return; }
+        }
+        if (!password) { showError('请输入密码'); return; }
+        var btn = $('submit');
+        btn.disabled = true;
+        btn.textContent = '请稍候…';
+        var url = mode === 'setup' ? '/api/auth/setup' : '/api/login';
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: password })
+        }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            if (!res.ok) throw new Error(data.detail || '操作失败');
+            location.replace(next);
+          });
+        }).catch(function (err) {
+          showError(err.message || '网络错误');
+          btn.disabled = false;
+          btn.textContent = mode === 'setup' ? '设置密码并进入' : '登录';
+          $('password').select();
+        });
+      });
+
+      fetch('/api/auth/status').then(function (r) { return r.json(); }).then(function (data) {
+        status = data;
+        applyMode();
+      }).catch(function () {
+        $('subtitle').textContent = '无法连接服务，请确认后端已启动。';
+        $('submit').disabled = true;
+      });
+    })();
+  </script>
+</body>
+</html>
