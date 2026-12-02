@@ -1,8 +1,8 @@
 services:
-  cheji:
+  carlog:
     build: .
-    image: ghcr.io/apadn/cheji:latest
-    container_name: cheji
+    image: ghcr.io/apadn/carlog:latest
+    container_name: carlog
     ports:
       - "8000:8000"
     volumes:
