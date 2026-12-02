@@ -29,6 +29,8 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+APP_VERSION = "1.0.5"
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
 DATA_DIR = Path(os.environ.get("DATA_DIR") or (BASE_DIR / "data")).resolve()
@@ -150,6 +152,7 @@ CREATE TABLE IF NOT EXISTS tires(
   brand TEXT DEFAULT '',
   model TEXT DEFAULT '',
   spec TEXT DEFAULT '',
+  prod_date TEXT,
   purchase_date TEXT,
   install_date TEXT,
   install_mileage REAL,
@@ -288,6 +291,20 @@ def table_columns(c: sqlite3.Connection, table: str) -> set[str]:
     return {r[1] for r in c.execute(f"PRAGMA table_info({table})")}
 
 
+# 老库补列：表名 -> {列名: 类型}
+COLUMN_MIGRATIONS = {
+    "tires": {"prod_date": "TEXT"},
+}
+
+
+def ensure_columns(c: sqlite3.Connection) -> None:
+    for table, cols in COLUMN_MIGRATIONS.items():
+        exist = table_columns(c, table)
+        for col, typ in cols.items():
+            if col not in exist:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+
+
 def insert_row(c: sqlite3.Connection, table: str, data: dict) -> int:
     cols = table_columns(c, table) & set(data.keys())
     sql = f"INSERT INTO {table} ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})"
@@ -347,6 +364,7 @@ def days_until(d: Optional[str]) -> Optional[int]:
 def init_db() -> None:
     with db() as c:
         c.executescript(SCHEMA)
+        ensure_columns(c)
         for k, v in DEFAULT_SETTINGS.items():
             c.execute("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)", (k, v))
         c.commit()  # PRAGMA 不能在事务内执行，否则切不到 WAL
@@ -585,6 +603,7 @@ class TireIn(BaseModel):
     brand: str = ""
     model: str = ""
     spec: str = ""
+    prod_date: Optional[str] = None
     purchase_date: Optional[str] = None
     install_date: Optional[str] = None
     install_mileage: Optional[float] = None
@@ -1371,7 +1390,7 @@ async def lifespan(app: FastAPI):
         task.cancel()
 
 
-app = FastAPI(title="车库管家", version="1.0.1", lifespan=lifespan)
+app = FastAPI(title="车库管家", version=APP_VERSION, lifespan=lifespan)
 
 if (STATIC_DIR / "icons").exists():
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -1380,7 +1399,7 @@ app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True, "time": now_iso()}
+    return {"ok": True, "time": now_iso(), "version": APP_VERSION}
 
 
 # ---------------------------------------------------------------------------
@@ -1390,6 +1409,16 @@ PUBLIC_PATHS = {
     "/login", "/api/login", "/api/logout", "/api/auth/status", "/api/auth/setup",
     "/api/health", "/favicon.ico", "/manifest.webmanifest",
 }
+
+
+@app.middleware("http")
+async def no_stale_frontend(request: Request, call_next):
+    """前端资源与首页每次走协商缓存，避免升级后仍加载旧版 JS。"""
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/static/") or path in ("/", "/index.html"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 @app.middleware("http")
@@ -1966,7 +1995,7 @@ def api_list_tires(vid: int) -> dict:
 @app.post("/api/vehicles/{vid}/tires")
 def api_create_tire(vid: int, payload: TireIn) -> dict:
     data = payload.model_dump()
-    for k in ("purchase_date", "install_date"):
+    for k in ("prod_date", "purchase_date", "install_date"):
         data[k] = norm_date(data.get(k))
     data["vehicle_id"] = vid
     data["created_at"] = now_iso()
@@ -1980,7 +2009,7 @@ def api_create_tire(vid: int, payload: TireIn) -> dict:
 @app.put("/api/tires/{tid}")
 def api_update_tire(tid: int, payload: TireIn) -> dict:
     data = payload.model_dump()
-    for k in ("purchase_date", "install_date"):
+    for k in ("prod_date", "purchase_date", "install_date"):
         data[k] = norm_date(data.get(k))
     with db() as c:
         t = one(c, "SELECT * FROM tires WHERE id=?", (tid,))

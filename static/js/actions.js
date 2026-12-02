@@ -232,7 +232,7 @@ function planDoneSheet(p) {
 }
 
 /* ---------------- submit ---------------- */
-async function submitForm(kind, form) {
+async function submitForm(kind, form, opts = {}) {
   const g = formGetter(form);
   const id = form.dataset.id || '';
   const created = {};
@@ -330,6 +330,7 @@ async function submitForm(kind, form) {
     const payload = {
       brand: g('brand'), model: g('model'), spec: g('spec'), position: g('position'),
       quantity: intOrNull(g('quantity')) || 1, price: num(g('price')),
+      prod_date: g('prod_date') || null,
       purchase_date: g('purchase_date') || null, install_date: g('install_date') || null,
       install_mileage: numOrNull(g('install_mileage')), replace_km: numOrNull(g('replace_km')),
       life_months: intOrNull(g('life_months')), status: g('status') || 'active', note: g('note'),
@@ -449,10 +450,12 @@ async function submitForm(kind, form) {
       remind_days: g('remind_days') || '30',
       auto_scan: form.querySelector('[name=auto_scan]').checked ? '1' : '0',
     };
-    await apiJson('/settings', 'PUT', payload);
-    toast('设置已保存', 'success');
-    await route();
-    return;
+    const saved = await apiJson('/settings', 'PUT', payload);
+    if (!opts.silent) {
+      toast('设置已保存', 'success');
+      await route();
+    }
+    return saved;
   }
 
   if (kind === 'password') {
@@ -481,6 +484,10 @@ async function boot() {
   } catch (e) {
     toast('无法连接服务：' + e.message, 'error');
   }
+  try {
+    const h = await api('/health');
+    S.appVersion = h.version || '';
+  } catch (e) { /* ignore */ }
   ensureVid();
   renderShell();
   await route();
@@ -691,15 +698,27 @@ document.addEventListener('click', async function (e) {
         break;
       }
       case 'test-notify': {
+        const form = el.closest('form[data-form=settings]');
+        if (form) {
+          const saved = await submitForm('settings', form, { silent: true });
+          if (!saved || !(saved.bark_url || saved.webhook_url)) {
+            toast('请先填写 Bark 或 Webhook 地址', 'error');
+            break;
+          }
+        }
         const res = await apiJson('/notify/test', 'POST', {});
         if (res.ok) toast('测试通知已发送', 'success');
         else toast('发送失败：' + (res.error || '请检查通知地址'), 'error');
+        if (form) await route();
         break;
       }
       case 'scan-notify': {
+        const form = el.closest('form[data-form=settings]');
+        if (form) await submitForm('settings', form, { silent: true });
         const res = await apiJson('/notify/scan', 'POST', {});
         if (!res.configured) toast('尚未配置 Bark 或 Webhook 通知渠道', 'error');
         else toast(`检查 ${res.events.length} 项，推送 ${res.sent.length} 条`, 'success');
+        if (form) await route();
         break;
       }
       case 'backup-now': {

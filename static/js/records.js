@@ -112,6 +112,7 @@ VIEWS.parts = async function viewParts() {
     let pct = 0;
     if (t.replace_km) pct = progressPct(used, t.replace_km);
     else if (t.life_months && t.remaining_days !== null) pct = progressPct(t.life_months * 30.4 - Math.max(t.remaining_days, 0), t.life_months * 30.4);
+    const ageMonths = t.prod_date ? Math.floor((Date.now() - new Date(t.prod_date).getTime()) / 2629800000) : null;
     return `<div class="item-card">
       <div class="row-top">
         <div class="grow"><div class="tag">${esc(t.position || '未指定位置')}</div><h4>${esc(t.brand || '轮胎')} ${esc(t.model || '')}</h4><div class="spec">${esc(t.spec || '规格未填')}</div></div>
@@ -122,7 +123,11 @@ VIEWS.parts = async function viewParts() {
         <span><b>${bigNum(t.install_mileage)}</b> km</span>
         <span>价格 <b>${money(t.price)}</b></span>
       </div>
-      <div class="tiny muted" style="margin-top:8px">${t.remaining_km !== null ? `预计剩余 <b>${Math.round(t.remaining_km)}</b> km` : ''}${t.next_date ? ` · ${esc(t.next_date)}` : ''}</div>
+      <div class="tiny muted" style="margin-top:8px">${[
+        t.prod_date ? `生产 ${esc(t.prod_date)}${ageMonths !== null && ageMonths >= 0 ? ` · 已 ${ageMonths} 个月` : ''}` : '',
+        t.remaining_km !== null ? `预计剩余 <b>${Math.round(t.remaining_km)}</b> km` : '',
+        t.next_date ? esc(t.next_date) : '',
+      ].filter(Boolean).join(' · ')}</div>
       <div style="margin-top:7px">${bar(pct, pct >= 90 ? 'red' : pct >= 75 ? 'orange' : 'green')}</div>
       <div class="row" style="margin-top:10px">
         <button class="btn sm" data-act="rotate-tire" data-id="${t.id}">换位记录${t.rotations && t.rotations.length ? ' (' + t.rotations.length + ')' : ''}</button>

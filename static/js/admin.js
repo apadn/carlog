@@ -208,7 +208,9 @@ VIEWS.settings = async function viewSettings() {
   const ready = barkOn || hookOn;
   const channels = [barkOn ? 'Bark' : '', hookOn ? 'Webhook' : ''].filter(Boolean).join(' + ');
   return `
-  <div class="page-head"><div><h2>设置</h2><p>通知、账号安全与数据管理</p></div></div>
+  <div class="page-head"><div><h2>设置</h2><p>通知、账号安全与数据管理</p></div>
+    <span class="spacer"></span>
+    <span class="tiny muted">${S.appVersion ? 'v' + esc(S.appVersion) : ''}</span></div>
 
   <div class="section" style="margin-top:4px">
     <div class="section-head"><h3>提醒通知</h3>
@@ -219,14 +221,14 @@ VIEWS.settings = async function viewSettings() {
     <form class="card pad" data-form="settings">
       <div class="form-section">渠道一 · Bark（iPhone 免费推送）</div>
       <div class="form-grid">
-        <label class="field span2"><span>Bark 推送地址${barkOn ? '' : '（未填写）'}</span>
+        <label class="field span2"><span>Bark 推送地址</span>
           <input type="url" name="bark_url" value="${esc(cfg.bark_url || '')}" placeholder="https://api.day.app/你的Key">
           <span class="hint">在 Bark App 首页复制「服务器地址」，只保留到 Key 这一层，例如 https://api.day.app/AbCdEf123；不要再带后面的标题与内容，系统会自己拼。</span></label>
       </div>
 
       <div class="form-section">渠道二 · Webhook（POST JSON，适合自建服务）</div>
       <div class="form-grid">
-        <label class="field span2"><span>Webhook 地址${hookOn ? '' : '（未填写）'}</span>
+        <label class="field span2"><span>Webhook 地址</span>
           <input type="url" name="webhook_url" value="${esc(cfg.webhook_url || '')}" placeholder="https://example.com/hook"></label>
         <div class="span2">
           <div class="hint">每次推送会向该地址 POST 下面这段 JSON（3 秒超时，返回 2xx 算成功）。可直接对接 n8n、Node-RED、自建脚本；企业微信、钉钉机器人字段不同，需要在中间做一次转换。</div>

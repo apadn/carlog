@@ -333,6 +333,9 @@ function tireSheet(t) {
         ${fInput('品牌', 'brand', d.brand || '', 'text', 'placeholder="如 米其林"')}
         ${fInput('型号', 'model', d.model || '', 'text', 'placeholder="如 浩悦4"')}
         ${fInput('规格', 'spec', d.spec || '', 'text', 'placeholder="如 235/45 R18"')}
+        <label class="field"><span>生产日期</span>
+          <input type="date" name="prod_date" value="${esc(d.prod_date || '')}">
+          <span class="hint">胎侧 DOT 后四位，前两位是周、后两位是年，如 2324 即 2024 年第 23 周。</span></label>
         ${fSelect('安装位置', 'position', TIRE_POS, d.position || '左前')}
         ${fInput('数量', 'quantity', d.quantity || 1, 'number')}
         ${fInput('购买价格 (¥)', 'price', d.price || '', 'number', 'step="0.01"')}

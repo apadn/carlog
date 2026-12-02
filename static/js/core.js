@@ -63,6 +63,7 @@ const S = {
   partsTab: 'tire',
   maint: { q: '', start: '', end: '' },
   tlFilter: 'all',
+  appVersion: '',
 };
 
 const VIEWS = {};
@@ -215,6 +216,7 @@ function renderShell() {
         <button class="side-logout" data-act="logout">${icon('logout', 'sm')} 退出登录</button>
         <div class="hint">数据保存在本机 SQLite</div>
         <div class="hint">${v ? esc(v.brand + ' ' + v.model) : '尚未添加车辆'}</div>
+        ${S.appVersion ? `<div class="hint">车库管家 v${esc(S.appVersion)}</div>` : ''}
       </div>`;
   }
 
