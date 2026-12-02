@@ -817,12 +817,28 @@ def energy_stats(exp: list[dict], category: str) -> dict:
         used_amount = sum(float(e.get("amount") or 0) for e in chain[1:])
     consumption = round(used_volume / distance * 100, 2) if distance > 0 else 0.0
     cost_per_km = round(used_amount / distance, 3) if distance > 0 else 0.0
-    unit_price = round(amount / volume, 3) if volume > 0 else 0.0
+    # 平均单价只统计填了单价的记录，没填的跳过，避免用总额除升数把均价拉高
+    priced_volume = 0.0
+    priced_amount = 0.0
+    for e in rows_cat:
+        price = float(e.get("unit_price") or 0)
+        if price <= 0:
+            continue
+        vol = float(e.get("volume") or 0)
+        if vol <= 0:
+            amt = float(e.get("amount") or 0)
+            if amt <= 0:
+                continue
+            vol = amt / price
+        priced_volume += vol
+        priced_amount += price * vol
+    unit_price = round(priced_amount / priced_volume, 3) if priced_volume > 0 else 0.0
     return {
         "count": len(rows_cat),
         "amount": amount,
         "volume": volume,
         "unit_price": unit_price,
+        "priced_count": sum(1 for e in rows_cat if float(e.get("unit_price") or 0) > 0),
         "distance": round(distance, 1),
         "consumption": consumption,
         "cost_per_km": cost_per_km,

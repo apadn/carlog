@@ -553,7 +553,7 @@ VIEWS.dashboard = async function viewDashboard() {
   <div class="section">
     <div class="grid g2">
       <div class="card pad">
-        <div class="section-head" style="margin:0 0 10px"><h3>燃油经济性</h3></div>
+        <div class="section-head" style="margin:0 0 10px"><h3>燃油经济性</h3><span class="spacer"></span>${st.fuel.priced_count && st.fuel.priced_count < st.fuel.count ? `<span class="count">均价按 ${st.fuel.priced_count} 笔含单价记录</span>` : ''}</div>
         <div class="kv">
           <div><div class="k">累计加油</div><div class="v mono">${st.fuel.volume.toFixed(1)} L</div></div>
           <div><div class="k">平均油价</div><div class="v mono">¥${(st.fuel.unit_price || 0).toFixed(2)}/L</div></div>
@@ -562,7 +562,7 @@ VIEWS.dashboard = async function viewDashboard() {
         </div>
       </div>
       <div class="card pad">
-        <div class="section-head" style="margin:0 0 10px"><h3>充电统计</h3></div>
+        <div class="section-head" style="margin:0 0 10px"><h3>充电统计</h3><span class="spacer"></span>${st.charge.priced_count && st.charge.priced_count < st.charge.count ? `<span class="count">均价按 ${st.charge.priced_count} 笔含单价记录</span>` : ''}</div>
         <div class="kv">
           <div><div class="k">累计充电</div><div class="v mono">${st.charge.volume.toFixed(1)} kWh</div></div>
           <div><div class="k">平均电价</div><div class="v mono">¥${(st.charge.unit_price || 0).toFixed(2)}/kWh</div></div>
