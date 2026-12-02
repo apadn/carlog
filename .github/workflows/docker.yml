@@ -17,11 +17,8 @@ env:
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
-  build:
+  image:
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.meta.outputs.version }}
-      digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
 
@@ -60,25 +57,13 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  verify:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
-    steps:
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Run container and check health
+      - name: Verify image
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
+          IMG="${IMAGE}:${{ steps.meta.outputs.version }}"
+          docker pull "$IMG"
           docker run -d --name carlog -p 8000:8000 \
-            -e DATA_DIR=/data -e APP_PASSWORD=ci-check \
-            "${IMAGE}:${{ needs.build.outputs.version }}"
+            -e DATA_DIR=/data -e APP_PASSWORD=ci-check "$IMG"
           ok=0
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8000/api/health -o /tmp/health.json; then ok=1; break; fi
@@ -87,9 +72,16 @@ jobs:
           if [ "$ok" = 0 ]; then docker logs carlog; exit 1; fi
           cat /tmp/health.json
           VER=$(python3 -c "import json;print(json.load(open('/tmp/health.json'))['version'])")
-          echo "image version: $VER / tag: ${GITHUB_REF_NAME}"
+          echo "镜像版本 $VER / 标签 ${GITHUB_REF_NAME}"
           if [ "v$VER" != "${GITHUB_REF_NAME}" ]; then
-            echo "::error::镜像内版本 $VER 与标签 ${GITHUB_REF_NAME} 不一致"
+            echo "::error::镜像内版本 $VER 与标签 ${GITHUB_REF_NAME} 不一致，检查 APP_VERSION"
             exit 1
           fi
           docker rm -f carlog
+
+      - name: Prune stale versions
+        if: startsWith(github.ref, 'refs/tags/v')
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/prune_ghcr.py "${GITHUB_REPOSITORY_OWNER}" carlog "${{ steps.meta.outputs.version }}"
