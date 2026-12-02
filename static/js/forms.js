@@ -125,7 +125,7 @@ async function vehicleDetailSheet(vid) {
       <div class="grow">
         <div class="tiny muted">${esc(v.plate || '未上牌')} · ${v.energy_type === 'electric' ? '纯电' : (v.energy_type === 'phev' ? '插混' : '燃油')}</div>
         <div style="font-size:22px;font-weight:650;letter-spacing:-.02em">${bigNum(v.current_mileage)} km</div>
-        <div class="tiny muted">累计养车 ${money(v.summary.running_cost)} · 每公里 ¥${(v.summary.cost_per_km || 0).toFixed(2)}</div>
+        <div class="tiny muted">累计养车 ${money(v.summary.running_cost)} · 每公里油电 ${(v.summary.distance || 0) > 0 ? '¥' + (v.summary.cost_per_km || 0).toFixed(2) : '—'}</div>
       </div>
       <button class="btn sm" data-act="edit-vehicle" data-id="${v.id}">编辑</button>
     </div>

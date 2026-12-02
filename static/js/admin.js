@@ -23,6 +23,17 @@ VIEWS.stats = async function viewStats() {
   const bdList = st.breakdown.filter(b => b.amount > 0).length ? st.breakdown.filter(b => b.amount > 0) : st.breakdown;
   const maxRatio = Math.max.apply(null, bdList.map(b => b.ratio).concat([1]));
 
+  // 每公里成本只算油/电，里程为 0 时不编造数字
+  const kmDist = st.filtered ? st.distance_period : st.distance_total;
+  const kmCost = st.filtered ? st.period_cost_per_km : st.cost_per_km;
+  const kmRunning = st.filtered ? st.period_running_cost_per_km : st.running_cost_per_km;
+  const kmValue = kmDist > 0
+    ? `¥${(kmCost || 0).toFixed(2)}<span class="tiny muted">/km</span>`
+    : `—<span class="tiny muted"> 无里程</span>`;
+  const kmNote = kmDist > 0
+    ? `养车全部 ¥${(kmRunning || 0).toFixed(2)}/km${st.filtered ? '' : ` · 含购车 ¥${(st.cost_per_km_all || 0).toFixed(2)}/km`}`
+    : '补一条里程记录后计算';
+
   const tiles = [
     [st.filtered ? '购车成本（累计）' : '购车成本', st.purchase_cost, '一次性投入'],
     ['维修保养', st.maintenance_cost, '含配件与工时'],
@@ -55,9 +66,9 @@ VIEWS.stats = async function viewStats() {
         <div class="tiny muted" style="margin-top:2px">${st.filtered ? `期间行驶 ${bigNum(st.distance_period)} km · 不含购车` : `养车成本 ${money(st.running_cost, 2)} · 行驶 ${bigNum(st.distance_total)} km`}</div>
       </div>
       <div style="text-align:right">
-        <div class="tiny muted">${st.filtered ? '本期每公里成本' : '每公里综合成本'}</div>
-        <div style="font-size:22px;font-weight:650">¥${((st.filtered ? st.period_cost_per_km : st.cost_per_km) || 0).toFixed(2)}<span class="tiny muted">/km</span></div>
-        <div class="tiny muted">累计含购车 ¥${(st.cost_per_km_all || 0).toFixed(2)}/km</div>
+        <div class="tiny muted">${st.filtered ? '本期每公里油电成本' : '每公里油电成本'}</div>
+        <div style="font-size:22px;font-weight:650">${kmValue}</div>
+        <div class="tiny muted">${kmNote}</div>
       </div>
     </div>
     <div class="breakdown-bar" style="margin-top:18px">

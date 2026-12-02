@@ -454,8 +454,10 @@ VIEWS.dashboard = async function viewDashboard() {
   const v = d.vehicle, st = d.stats;
   const electric = v.energy_type === 'electric';
   const energyLabel = electric ? '平均电耗' : '平均油耗';
+  const kmCostLabel = electric ? '每公里电费' : (v.energy_type === 'phev' ? '每公里油电' : '每公里油费');
   const energyUnit = electric ? 'kWh/100km' : 'L/100km';
   const energy = electric ? st.charge : st.fuel;
+  const kmCostText = (st.distance_total || 0) > 0 ? `¥${(st.cost_per_km || 0).toFixed(2)}` : '—';
   const monthCost = d.month.cost;
 
   const upcoming = d.upcoming.length
@@ -497,7 +499,7 @@ VIEWS.dashboard = async function viewDashboard() {
     <div class="hero-bottom">
       <div class="hero-stat"><div class="k">当前里程</div><div class="v">${bigNum(v.current_mileage)}<small>km</small></div></div>
       <div class="hero-stat"><div class="k">累计养车</div><div class="v">${money(st.running_cost)}</div></div>
-      <div class="hero-stat"><div class="k">每公里成本</div><div class="v">¥${(st.cost_per_km || 0).toFixed(2)}</div></div>
+      <div class="hero-stat"><div class="k">${kmCostLabel}</div><div class="v">${kmCostText}</div></div>
       <div class="hero-stat"><div class="k">${energyLabel}</div><div class="v">${(energy.consumption || 0).toFixed(1)}<small>${energyUnit}</small></div></div>
     </div>
   </div>
