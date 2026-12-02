@@ -1,7 +1,7 @@
 services:
   garage-keeper:
     build: .
-    image: garage-keeper:latest
+    image: ghcr.io/apadn/garage-keeper:latest
     container_name: garage-keeper
     ports:
       - "8000:8000"
