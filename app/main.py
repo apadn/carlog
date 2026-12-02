@@ -296,7 +296,7 @@ def insert_row(c: sqlite3.Connection, table: str, data: dict) -> int:
 
 
 def update_row(c: sqlite3.Connection, table: str, row_id: int, data: dict) -> None:
-    cols = table_columns(c, table) & set(data.keys())
+    cols = (table_columns(c, table) & set(data.keys())) - {"created_at"}
     if not cols:
         return
     sql = f"UPDATE {table} SET {','.join(k + '=?' for k in cols)} WHERE id=?"

@@ -259,6 +259,14 @@ function formatDateTyping(raw) {
   return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
 }
 
+/* 关掉浏览器原生校验：只要有一个字段不满足 required/step，提交会被静默拦住，
+   请求根本不发出、也没有任何提示。校验统一交给 submitForm 里的显式判断。 */
+function relaxNativeValidation(scope) {
+  const root = scope || document;
+  root.querySelectorAll('form').forEach(f => { f.noValidate = true; });
+  root.querySelectorAll('input[type="number"]').forEach(el => { el.step = 'any'; });
+}
+
 function enhanceDateInputs(scope) {
   (scope || document).querySelectorAll('input[type="date"]').forEach(input => {
     if (input.dataset.dateMask === '1') return;
@@ -355,6 +363,7 @@ async function route() {
     const html = await VIEWS[S.view]();
     if (token !== routeToken) return;
     root.innerHTML = html;
+    relaxNativeValidation(root);
     enhanceDateInputs(root);
   } catch (e) {
     console.error(e);

@@ -271,6 +271,12 @@ async function submitForm(kind, form) {
       unit: cat === 'charge' ? 'kWh' : (cat === 'fuel' ? 'L' : ''),
     };
     if (!payload.amount && !(payload.volume && payload.unit_price)) throw new Error('请填写金额或数量与单价');
+    const rawDate = g('date');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) throw new Error('请填写正确的日期，可输入 20261202 或 2026-12-02');
+    ['amount', 'mileage', 'volume', 'unit_price'].forEach(name => {
+      const raw = g(name);
+      if (raw !== '' && numOrNull(raw) === null) throw new Error(name === 'amount' ? '金额填写有误' : '数字填写有误：' + raw);
+    });
     if (id) await apiJson('/expenses/' + id, 'PUT', payload);
     else await apiJson(`/vehicles/${S.vid}/expenses`, 'POST', payload);
     closeSheet();

@@ -12,6 +12,7 @@ function openSheet(title, html, opts = {}) {
       <div class="sheet-body">${html}</div>
     </div>`;
   document.body.style.overflow = 'hidden';
+  relaxNativeValidation(root);
   if (typeof enhanceDateInputs === 'function') enhanceDateInputs(root);
   const expForm = root.querySelector('form[data-form="expense"]');
   if (expForm && typeof toggleExpenseBlocks === 'function') toggleExpenseBlocks(expForm);
@@ -179,10 +180,11 @@ async function expenseSheet(e) {
     ctx.charge = { list: pairs[1].items || [], last: pairs[1].last };
   } catch (err) { /* 无网络时仍允许记录 */ }
   const meta = ctx[cat].last;
-  const priceVal = d.unit_price !== undefined && d.unit_price !== null && d.unit_price !== ''
-    ? d.unit_price
-    : (meta ? (meta.unit_price || '') : '');
-  const gradeVal = d.fuel_grade || (meta && meta.fuel_grade) || '92#';
+  // 编辑时只回填本条记录自身的值，不要借用上一条记录的油价/标号，否则一保存就把别人的数据写进来
+  const priceVal = !isEdit && (d.unit_price === undefined || d.unit_price === null || d.unit_price === '')
+    ? (meta ? (meta.unit_price || '') : '')
+    : (d.unit_price === undefined || d.unit_price === null ? '' : d.unit_price);
+  const gradeVal = d.fuel_grade || (!isEdit && meta ? (meta.fuel_grade || '') : '') || '92#';
   const volumeVal = d.volume !== undefined && d.volume !== null && d.category === cat ? d.volume : '';
   const mileageHint = meta && meta.mileage
     ? '上次 ' + Number(meta.mileage).toLocaleString('zh-CN') + ' km'
