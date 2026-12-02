@@ -1664,9 +1664,6 @@ def api_list_expenses(
 ) -> dict:
     clauses = ["vehicle_id=?"]
     params: list[Any] = [vid]
-    if category:
-        clauses.append("category=?")
-        params.append(category)
     s, e = norm_date(start), norm_date(end)
     if s:
         clauses.append("date>=?")
@@ -1683,6 +1680,12 @@ def api_list_expenses(
     if max_amount is not None:
         clauses.append("amount<=?")
         params.append(max_amount)
+    # 分类小计：不含分类条件，其余筛选（日期/关键词/金额）照常生效
+    base_where = " AND ".join(clauses)
+    base_params = list(params)
+    if category:
+        clauses.append("category=?")
+        params.append(category)
     order = {
         "date_desc": "date DESC, id DESC",
         "date_asc": "date ASC, id ASC",
@@ -1700,7 +1703,21 @@ def api_list_expenses(
             for i in items:
                 i["energy"] = metrics.get(i["id"])
         agg = c.execute(f"SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM expenses WHERE {where}", tuple(params)).fetchone()
-        return {"items": items, "summary": {"count": agg["n"], "total": round(agg["s"], 2)}}
+        cat_rows = c.execute(
+            f"SELECT category, COUNT(*) n, COALESCE(SUM(amount),0) s FROM expenses WHERE {base_where} GROUP BY category",
+            tuple(base_params),
+        ).fetchall()
+        category_totals = {
+            r["category"]: {"count": r["n"], "total": round(float(r["s"] or 0), 2)}
+            for r in cat_rows
+        }
+        grand_total = round(sum(v["total"] for v in category_totals.values()), 2)
+        return {
+            "items": items,
+            "summary": {"count": agg["n"], "total": round(agg["s"], 2)},
+            "category_totals": category_totals,
+            "grand": {"count": sum(v["count"] for v in category_totals.values()), "total": grand_total},
+        }
 
 
 @app.post("/api/vehicles/{vid}/expenses")

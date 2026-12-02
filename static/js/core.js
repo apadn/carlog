@@ -100,6 +100,12 @@ const money = (n, digits = 0) => {
   return '¥' + v.toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 };
 const bigNum = n => Number(n || 0).toLocaleString('zh-CN', { maximumFractionDigits: 1 });
+const briefMoney = n => {
+  const v = Number(n) || 0;
+  if (!v) return '';
+  if (v >= 10000) return '¥' + (v / 10000).toFixed(v >= 100000 ? 0 : 1) + '万';
+  return '¥' + v.toLocaleString('zh-CN', { maximumFractionDigits: 0 });
+};
 const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
 const catOf = key => EXP_CATS.find(c => c.key === key) || { key, label: key, icon: 'dots', tone: '' };
 const fixedOf = key => FIXED_CATS.find(c => c.key === key) || { key, label: key, icon: 'dots', tone: '' };
@@ -629,12 +635,25 @@ VIEWS.expenses = async function viewExpenses() {
   const qs = new URLSearchParams({ category: f.category, start: f.start, end: f.end, q: f.q, sort: f.sort, limit: '300' });
   const d = await api(`/vehicles/${S.vid}/expenses?` + qs.toString());
 
-  const chips = [`<button class="chip ${!f.category ? 'active' : ''}" data-act="exp-cat" data-value="">全部</button>`]
-    .concat(EXP_CATS.map(c => `<button class="chip ${f.category === c.key ? 'active' : ''}" data-act="exp-cat" data-value="${c.key}">${icon(c.icon, 'sm')} ${c.label}</button>`)).join('');
+  const catTotals = d.category_totals || {};
+  const grand = d.grand || { count: 0, total: 0 };
+  const allChip = `<button class="chip ${!f.category ? 'active' : ''}" data-act="exp-cat" data-value="">全部${briefMoney(grand.total) ? `<b class="n">${briefMoney(grand.total)}</b>` : ''}</button>`;
+  const chips = [allChip]
+    .concat(EXP_CATS.map(c => {
+      const t = catTotals[c.key];
+      const amt = t && t.total > 0 ? `<b class="n">${briefMoney(t.total)}</b>` : '';
+      return `<button class="chip ${f.category === c.key ? 'active' : ''}" data-act="exp-cat" data-value="${c.key}">${icon(c.icon, 'sm')} ${c.label}${amt}</button>`;
+    })).join('');
+
+  const activeCat = f.category ? catOf(f.category) : null;
+  const share = activeCat && grand.total > 0 ? Math.round(d.summary.total / grand.total * 100) : 0;
+  const headSub = activeCat
+    ? `${esc(activeCat.label)} · 共 ${d.summary.count} 笔 · 合计 ${money(d.summary.total, 2)}${share ? ` · 占全部 ${share}%` : ''}`
+    : `共 ${d.summary.count} 笔 · 合计 ${money(d.summary.total, 2)}`;
 
   return `
   <div class="page-head">
-    <div><h2>日常开销</h2><p>共 ${d.summary.count} 笔 · 合计 ${money(d.summary.total, 2)}</p></div>
+    <div><h2>日常开销</h2><p>${headSub}</p></div>
     <div class="spacer"></div>
     <button class="btn primary" data-act="add-expense">${icon('plus', 'sm')} 记一笔</button>
   </div>
