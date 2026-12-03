@@ -4,6 +4,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      prune_keep:
+        description: 清理旧镜像版本，保留此版本号与 latest（留空则只构建不清理）
+        type: string
+        default: ''
 
 concurrency:
   group: docker-${{ github.ref }}
@@ -80,8 +85,12 @@ jobs:
           docker rm -f carlog
 
       - name: Prune stale versions
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.prune_keep != ''
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 tools/prune_ghcr.py "${GITHUB_REPOSITORY_OWNER}" carlog "${{ steps.meta.outputs.version }}"
+        run: |
+          KEEP="${{ steps.meta.outputs.version }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then KEEP="${{ inputs.prune_keep }}"; fi
+          echo "保留版本: $KEEP"
+          python3 tools/prune_ghcr.py "${GITHUB_REPOSITORY_OWNER}" carlog "$KEEP"
