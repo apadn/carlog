@@ -93,4 +93,4 @@ jobs:
           KEEP="${{ steps.meta.outputs.version }}"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then KEEP="${{ inputs.prune_keep }}"; fi
           echo "保留版本: $KEEP"
-          python3 tools/prune_ghcr.py "${GITHUB_REPOSITORY_OWNER}" carlog "$KEEP"
+          python3 tools/prune_ghcr.py "${GITHUB_REPOSITORY_OWNER}" carlog "$KEEP" "${GITHUB_REPOSITORY#*/}"
