@@ -84,7 +84,10 @@ def main():
             print(f"删除 {','.join(tags) or '<无标签>'} (id={v['id']})")
             removed += 1
         else:
-            print(f"删除 {','.join(tags) or '<无标签>'} 失败 {err.code}: {err.read().decode()[:160]}")
+            print(
+                f"删除 {','.join(tags) or '<无标签>'} 失败 {err.code}："
+                "GHCR 包需关联到仓库，或改用带 delete:packages 的个人令牌，否则删除会被拒"
+            )
 
     print(f"共删除 {removed} 个旧版本，保留 {keep} 与 latest")
     return 0
